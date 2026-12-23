@@ -72,3 +72,21 @@ def review_stats(df):
             if status in counts:
                 counts[status] += 1
     return counts
+
+
+CORE = {"invoice": ("vendor", "number", "date", "total"), "receipt": ("vendor", "number", "date", "total"),
+        "certificate": ("name", "course", "issuer", "date")}
+
+
+def review_state(row):
+    """'review' = something is still flagged or missing, 'edited' = the user corrected values, 'ok' = nothing to do."""
+    statuses = json.loads(row.get("statuses") or "{}")
+    core = CORE.get(row.get("doc_type"), ())
+    if any(s == "check" or (s == "missing" and k in core) for k, s in statuses.items()):
+        return "review"
+    if any(s in ("edited", "checked") for s in statuses.values()):
+        return "edited"
+    return "ok"
+
+
+STATE_PILL = {"review": ("Needs review", "amber"), "edited": ("Corrected by you", "blue"), "ok": ("Confirmed", "green")}
