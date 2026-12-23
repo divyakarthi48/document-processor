@@ -4,18 +4,32 @@ import hashlib
 import json
 import os
 import sqlite3
+import tempfile
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 
-DB_PATH = Path(os.environ.get("DOC_DB", Path(__file__).parent / "documents.db"))
+# On a public host (Streamlit Community Cloud runs apps from /mount/src) every visitor gets a private, temporary
+# database that disappears with their browser tab. On your own computer there is one documents.db next to the app.
+HOSTED = os.environ.get("DOC_HOSTED") == "1" or "/mount/src" in Path(__file__).resolve().as_posix()
+
+
+def _path():
+    if os.environ.get("DOC_DB"):
+        return Path(os.environ["DOC_DB"])
+    if HOSTED:
+        import streamlit as st
+        if "db_path" not in st.session_state:
+            st.session_state["db_path"] = str(Path(tempfile.mkdtemp(prefix="docs_")) / "documents.db")
+        return Path(st.session_state["db_path"])
+    return Path(__file__).parent / "documents.db"
 FIELDS = ["vendor", "number", "date", "total", "tax", "items", "name", "course", "issuer"]
 COLUMNS = ["file_name", "doc_type", "saved_at"] + FIELDS
 
 
 def _connect():
-    con = sqlite3.connect(DB_PATH)
+    con = sqlite3.connect(_path())
     con.execute("PRAGMA foreign_keys = ON")
     con.execute("""CREATE TABLE IF NOT EXISTS documents (
         id INTEGER PRIMARY KEY AUTOINCREMENT, file_hash TEXT UNIQUE, file_name TEXT, doc_type TEXT, saved_at TEXT,

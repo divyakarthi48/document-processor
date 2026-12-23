@@ -7,8 +7,12 @@ import report
 import ui
 
 df = db.documents()
-ui.hero("Welcome back", "Read a document, check what the app found, fix anything doubtful, then save it. "
-        "Nothing leaves your computer.", date.today().strftime("%d %b %Y"))
+if db.HOSTED:
+    note = "This is a demo: files are processed on a shared server and your saved results vanish when you close the tab."
+else:
+    note = "Everything stays on your computer."
+ui.hero("Welcome back", "Read a document, check what the app found, fix anything doubtful, then save it. " + note,
+        date.today().strftime("%d %b %Y"))
 with st.container(key="cta"):
     st.page_link("views/process.py", label="Process documents", icon=":material/upload_file:")
 st.write("")

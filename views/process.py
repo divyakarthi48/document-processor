@@ -1,3 +1,5 @@
+import hashlib
+
 import pandas as pd
 import streamlit as st
 
@@ -14,13 +16,22 @@ NAMES = {"vendor": "Vendor", "number": "Invoice / bill number", "date": "Date",
 TYPES = ["invoice", "receipt", "certificate"]
 
 
-@st.cache_resource(show_spinner=False)
 def read_once(name, data):
-    """Read each uploaded file only once (clicking a button reruns the page)."""
-    return process(name, data)
+    """Read each uploaded file only once per visitor (clicking a button reruns the page).
+    The result lives in this visitor's session, never in memory shared with other visitors."""
+    cache = st.session_state.setdefault("_read_cache", {})
+    key = (name, hashlib.sha1(data).hexdigest())
+    if key not in cache:
+        if len(cache) >= 12:
+            cache.pop(next(iter(cache)))
+        cache[key] = process(name, data)
+    return cache[key]
 
 
 ui.head("Process documents", "Upload invoices, receipts or certificates. Check the values, fix what is wrong, then save.")
+if db.HOSTED:
+    st.warning("This is a shared demo. Your file is processed on the hosting server. Do not upload documents with "
+               "private details. Saved results disappear when you close this tab, so download them first.")
 
 with st.container(border=True, key="card-upload"):
     files = st.file_uploader("Drop files here or browse. On a phone, choose Camera and keep the page flat and well lit.",

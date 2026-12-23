@@ -6,6 +6,9 @@ import ui
 
 ui.head("Saved documents", "Everything you saved, ready to download. Re-saving the same file replaces the old copy.")
 saved = db.documents()
+if db.HOSTED:
+    st.info("Shared demo: your saved documents are private to this browser tab and are deleted when you close it. "
+            "Download the CSV or JSON before you leave.")
 
 with st.container(border=True, key="card-saved"):
     if saved.empty:
