@@ -1,0 +1,5 @@
+documents.db
+samples/
+__pycache__/
+*.csv
+results*.txt
